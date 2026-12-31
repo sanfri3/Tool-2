@@ -1,6 +1,7 @@
 // netlify/functions/send-a2u.js
 // 앱이 사용자에게 Test-Pi를 보내는 함수 (A2U)
 // - accessToken 검증
+// - incomplete 결제 자동 취소 후 새 결제 진행
 // - create → stellar TX 제출 (Seed 사용) → complete
 // - A2U는 approve 불필요
 // - 필요한 환경변수: PI_API_KEY, PI_WALLET_SEED
@@ -68,12 +69,38 @@ exports.handler = async (event) => {
       };
     }
 
-    // 사용자 지갑 주소 추출 (가능한 필드 확인)
+    // 사용자 지갑 주소 추출
     const userWalletAddress =
       meData.credentials?.wallet_address ||
       meData.wallet_address ||
       meData.public_key ||
       null;
+
+    // ★ incomplete 결제 자동 취소
+    try {
+      const incompleteRes = await fetch(`${PI_API_BASE}/payments/incomplete_server_payments`, {
+        headers: { Authorization: `Key ${PI_API_KEY}` },
+      });
+
+      if (incompleteRes.ok) {
+        const incompleteData = await incompleteRes.json();
+        const incompleteList = incompleteData.incomplete_server_payments || incompleteData || [];
+
+        for (const p of incompleteList) {
+          if (p.identifier) {
+            await fetch(`${PI_API_BASE}/payments/${p.identifier}/cancel`, {
+              method: "POST",
+              headers: {
+                Authorization: `Key ${PI_API_KEY}`,
+                "Content-Type": "application/json",
+              },
+            }).catch(() => {}); // 취소 실패해도 계속 진행
+          }
+        }
+      }
+    } catch (e) {
+      // incomplete 조회/취소 실패해도 새 결제 시도는 계속
+    }
 
     // 1. A2U 결제 생성
     const createRes = await fetch(`${PI_API_BASE}/payments`, {
@@ -106,7 +133,7 @@ exports.handler = async (event) => {
       };
     }
 
-    // 결제 상세에서 목적지 주소 확인 (create 응답에 없으면 GET으로 조회)
+    // 결제 상세에서 목적지 주소 확인
     let destination = userWalletAddress;
     if (!destination) {
       const paymentDetailRes = await fetch(`${PI_API_BASE}/payments/${paymentId}`, {
@@ -152,7 +179,6 @@ exports.handler = async (event) => {
           amount: "0.01",
         })
       )
-      // 중요: paymentId를 memo로 넣어야 Pi 서버가 매칭함
       .addMemo(StellarSdk.Memo.text(paymentId))
       .setTimeout(180)
       .build();
