@@ -91,15 +91,15 @@ button:active{transform:translateY(1px)}
 </div>
 
 <div id="a2u-box" style="margin:0 0 14px;padding:16px;border:1px solid #dce3ee;border-radius:12px;background:#f8fafc;">
-  <h3 style="margin:0 0 8px;font-size:1.1rem;">테스트 Pi 받기 (A2U)</h3>
+  <h3 style="margin:0 0 8px;font-size:1.1rem;">Get Test Pi (A2U)</h3>
   <p style="margin:0 0 12px;font-size:14px;color:#475569;">
-    로그인 후 버튼을 누르면 앱이 0.01 Test-Pi를 보내드립니다.<br>
-    (해커톤 미션용 · 가치 없음)
+    After signing in, press the button and the app will send you 0.01 Test-Pi.<br>
+    (For hackathon mission · no value)
   </p>
-  <div id="a2u-status" style="margin-bottom:10px;font-size:13px;color:#64748b;">먼저 로그인하세요</div>
+  <div id="a2u-status" style="margin-bottom:10px;font-size:13px;color:#64748b;">Please sign in first</div>
   <button id="a2uBtn" type="button" disabled
     style="background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer;opacity:0.5;">
-    테스트 Pi 0.01 받기
+    Receive 0.01 Test Pi
   </button>
 </div>
 
@@ -554,11 +554,11 @@ async function sendA2U() {
   const status = document.getElementById("a2u-status");
   const btn = document.getElementById("a2uBtn");
   if (!piUser || !piUser.uid || !piAccessToken) {
-    alert("먼저 Sign in with Pi를 해주세요.");
+    alert("Please sign in with Pi first.");
     return;
   }
   try {
-    if (status) status.textContent = "보내는 중...";
+    if (status) status.textContent = "Sending...";
     if (btn) btn.disabled = true;
 
     const res = await fetch("/.netlify/functions/send-a2u", {
@@ -570,10 +570,10 @@ async function sendA2U() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || JSON.stringify(data));
 
-    if (status) status.textContent = "성공! Test-Pi가 전송되었습니다.";
+    if (status) status.textContent = "Success! Test-Pi has been sent.";
   } catch (err) {
     console.error(err);
-    if (status) status.textContent = "실패: " + (err.message || err);
+    if (status) status.textContent = "Failed: " + (err.message || err);
     if (btn) btn.disabled = false;
   }
 }
@@ -584,7 +584,7 @@ function enableA2UButton() {
   if (btn && piUser) {
     btn.disabled = false;
     btn.style.opacity = "1";
-    if (status) status.textContent = "@" + (piUser.username || "user") + " 님, 받을 수 있습니다";
+    if (status) status.textContent = "@" + (piUser.username || "user") + ", you can receive it";
   }
 }
 
