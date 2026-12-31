@@ -1,13 +1,17 @@
 // netlify/functions/send-a2u.js
 // 앱이 사용자에게 Test-Pi를 보내는 함수 (A2U)
 // - accessToken 검증
-// - create → (approve 생략) → submit TX → complete
-// - A2U는 create 시 자동 approved 상태이므로 approve 호출 불필요
-// - Seed는 환경변수 PI_WALLET_SEED에만 보관 (절대 코드에 하드코딩 금지)
+// - create → stellar TX 제출 (Seed 사용) → complete
+// - A2U는 approve 불필요
+// - 필요한 환경변수: PI_API_KEY, PI_WALLET_SEED
+
+const StellarSdk = require("@stellar/stellar-sdk");
 
 const PI_API_KEY = process.env.PI_API_KEY;
-const PI_WALLET_SEED = process.env.PI_WALLET_SEED; // 앱 지갑 secret seed
+const PI_WALLET_SEED = process.env.PI_WALLET_SEED;
 const PI_API_BASE = "https://api.minepi.com/v2";
+const HORIZON_URL = "https://api.testnet.minepi.com";
+const NETWORK_PASSPHRASE = "Pi Testnet";
 
 exports.handler = async (event) => {
   const headers = {
@@ -36,13 +40,14 @@ exports.handler = async (event) => {
     if (!PI_WALLET_SEED) {
       return { statusCode: 500, headers, body: JSON.stringify({ error: "PI_WALLET_SEED not configured" }) };
     }
+    if (!PI_API_KEY) {
+      return { statusCode: 500, headers, body: JSON.stringify({ error: "PI_API_KEY not configured" }) };
+    }
 
     // 0. accessToken으로 사용자 검증 (Pi /me)
     const meRes = await fetch(`${PI_API_BASE}/me`, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
 
     if (!meRes.ok) {
@@ -62,6 +67,13 @@ exports.handler = async (event) => {
         body: JSON.stringify({ error: "uid does not match accessToken" }),
       };
     }
+
+    // 사용자 지갑 주소 추출 (가능한 필드 확인)
+    const userWalletAddress =
+      meData.credentials?.wallet_address ||
+      meData.wallet_address ||
+      meData.public_key ||
+      null;
 
     // 1. A2U 결제 생성
     const createRes = await fetch(`${PI_API_BASE}/payments`, {
@@ -94,39 +106,91 @@ exports.handler = async (event) => {
       };
     }
 
-    // 2. approve 생략 — A2U는 create 시 자동 approved
-    // (U2A와 달리 /approve 호출 불필요)
+    // 결제 상세에서 목적지 주소 확인 (create 응답에 없으면 GET으로 조회)
+    let destination = userWalletAddress;
+    if (!destination) {
+      const paymentDetailRes = await fetch(`${PI_API_BASE}/payments/${paymentId}`, {
+        headers: { Authorization: `Key ${PI_API_KEY}` },
+      });
+      if (paymentDetailRes.ok) {
+        const paymentDetail = await paymentDetailRes.json();
+        destination =
+          paymentDetail.to_address ||
+          paymentDetail.user?.wallet_address ||
+          paymentDetail.wallet_address ||
+          null;
+      }
+    }
 
-    // 3. 블록체인 TX 제출 (Seed 사용)
-    // TODO: stellar-sdk로 실제 트랜잭션 서명 및 제출 구현 필요
-    // 현재는 Seed 존재 여부만 확인하고, complete 단계로 진행
-    // 완전한 구현을 위해서는:
-    // - 사용자 wallet address 확인
-    // - Pi Testnet network passphrase
-    // - stellar-sdk로 Payment operation 생성 후 서명/제출
-    // - 반환된 txid를 complete에 사용
+    if (!destination) {
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({
+          error: "Could not determine user wallet address",
+          paymentId,
+          meDataKeys: Object.keys(meData),
+        }),
+      };
+    }
 
-    let txid = null;
-    // 예시 구조 (실제 구현 시 활성화):
-    /*
-    const StellarSdk = require('stellar-sdk');
-    const server = new StellarSdk.Server('https://api.testnet.minepi.com');
+    // 2. Stellar TX 제출
+    const server = new StellarSdk.Horizon.Server(HORIZON_URL);
     const sourceKeypair = StellarSdk.Keypair.fromSecret(PI_WALLET_SEED);
-    // ... account load, transaction build, sign, submit ...
-    // txid = submitResult.hash;
-    */
 
-    // 4. 완료 (complete)
-    // A2U의 경우 txid가 있으면 body에 넣고, 없으면 빈 body로 시도
-    const completeBody = txid ? { txid } : {};
+    const sourceAccount = await server.loadAccount(sourceKeypair.publicKey());
+    const baseFee = await server.fetchBaseFee();
 
+    const transaction = new StellarSdk.TransactionBuilder(sourceAccount, {
+      fee: baseFee,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    })
+      .addOperation(
+        StellarSdk.Operation.payment({
+          destination: destination,
+          asset: StellarSdk.Asset.native(),
+          amount: "0.01",
+        })
+      )
+      // 중요: paymentId를 memo로 넣어야 Pi 서버가 매칭함
+      .addMemo(StellarSdk.Memo.text(paymentId))
+      .setTimeout(180)
+      .build();
+
+    transaction.sign(sourceKeypair);
+
+    let txid;
+    try {
+      const submitResult = await server.submitTransaction(transaction);
+      txid = submitResult.hash || submitResult.id;
+    } catch (submitErr) {
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({
+          error: "Blockchain submit failed",
+          detail: submitErr.response?.data || submitErr.message,
+          paymentId,
+        }),
+      };
+    }
+
+    if (!txid) {
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ error: "No txid returned from submit", paymentId }),
+      };
+    }
+
+    // 3. 완료 (complete)
     const completeRes = await fetch(`${PI_API_BASE}/payments/${paymentId}/complete`, {
       method: "POST",
       headers: {
         Authorization: `Key ${PI_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(completeBody),
+      body: JSON.stringify({ txid }),
     });
 
     const completeData = await completeRes.json().catch(() => ({}));
@@ -134,24 +198,23 @@ exports.handler = async (event) => {
       return {
         statusCode: completeRes.status,
         headers,
-        body: JSON.stringify({ 
-          error: "Complete failed", 
-          detail: completeData, 
+        body: JSON.stringify({
+          error: "Complete failed",
+          detail: completeData,
           paymentId,
-          note: "TX submit not yet implemented — complete may fail without valid txid"
+          txid,
         }),
       };
     }
 
-    // complete 성공 시에만 success 반환
     return {
       statusCode: 200,
       headers,
       body: JSON.stringify({
         success: true,
         paymentId,
-        txid: txid || null,
-        message: "A2U payment created and completed (approve skipped)",
+        txid,
+        message: "A2U payment created, submitted to blockchain, and completed",
         complete: completeData,
       }),
     };
@@ -159,7 +222,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: err.message || "Server error" }),
+      body: JSON.stringify({ error: err.message || "Server error", stack: err.stack }),
     };
   }
 };
