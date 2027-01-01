@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" id="htmlRoot">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -78,21 +78,14 @@ button:active{transform:translateY(1px)}
 .description-photos{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0 4px}
 .description-photos img{display:block;width:100%;max-width:100%;height:auto;border-radius:12px;border:1px solid #dce3ee;background:#fff}
 @media(min-width:640px){.description-photos{grid-template-columns:1fr 1fr;align-items:start}}
+
+.legal-links{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
+.legal-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #cbd5e1;border-radius:10px;padding:11px 16px;background:#e8eef7;color:#18345f;font-weight:700;font-size:14px;text-decoration:none}
+.legal-btn:active{transform:translateY(1px)}
 </style>
 </head>
 <body>
 <div class="page">
-<div class="lang-bar" style="display:flex;justify-content:flex-end;margin:0 0 10px;gap:8px;align-items:center;">
-  <label for="langSelect" style="font-size:13px;color:#475569;font-weight:600;">Language:</label>
-  <select id="langSelect" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14px;">
-    <option value="en">English</option>
-    <option value="ko">한국어</option>
-    <option value="zh">中文</option>
-    <option value="es">Español</option>
-    <option value="ja">日本語</option>
-  </select>
-</div>
-
 <div id="pi-section" style="margin:0 0 14px;padding:12px 14px;border:1px solid #dce3ee;border-radius:12px;background:#f8fafc;">
   <div id="pi-status" style="margin-bottom:8px;font-size:13px;color:#475569;text-align:center;">Not signed in</div>
   <div style="display:flex;gap:8px;flex-wrap:nowrap;align-items:center;justify-content:center;">
@@ -240,28 +233,12 @@ button:active{transform:translateY(1px)}
 </ul>
 </section>
 
-<section class="card" id="privacy-policy">
-<h2>Privacy Policy for Mnemonic tool</h2>
-<p class="note">Last updated: December 27, 2026</p>
-<p class="note">Mnemonic tool is a practice app for learning about SHA-256 and BIP39 mnemonics. This policy describes how the app handles information.</p>
-<h3>Information the app processes</h3>
-<p class="note">You can type text, hexadecimal data, or BIP39 words into the page. The app uses that input only to calculate a SHA-256 hash or to convert between hexadecimal entropy and a BIP39 mnemonic. Those calculations happen in your browser.</p>
-<h3>Information the app does not collect</h3>
-<p class="note">Mnemonic tool does not ask you to create an account. It does not ask for your name, email address, phone number, or payment details. It does not use analytics, advertising, or tracking cookies. It does not save your input to local storage, and it does not send your input to the developer or to an external server.</p>
-<h3>Clipboard</h3>
-<p class="note">If you use a copy button, the result is placed on your device's clipboard so you can paste it elsewhere. The app does not read your clipboard.</p>
-<h3>Where the app runs</h3>
-<p class="note">When Mnemonic tool is installed through SoloHost, it runs on your own computer and is opened locally. The page itself is a static file. Refreshing the page clears the values you typed.</p>
-<h3>Practice use</h3>
-<p class="note">This app is intended for practice to help you understand the concepts of SHA-256 and Bip39-Mnemonic. You must never enter your actual entropy or mnemonic while connected to the internet. Do not paste real wallet secrets into the app.</p>
-<h3>Children</h3>
-<p class="note">The app is an educational practice tool. It does not knowingly collect personal information from anyone, including children.</p>
-<h3>Changes</h3>
-<p class="note">If this policy changes, the updated version will be provided with the app, and the date above will be revised.</p>
-<h3>Contact</h3>
-<p class="note">For questions about this privacy policy, contact the developer on Pi at @sanfri.</p>
-</section>
 <p class="small">BIP39 specification: bitcoin/bips · bip-0039 · English wordlist</p>
+<nav class="legal-links" aria-label="Legal">
+  <a class="legal-btn" href="terms.html">Terms of Service</a>
+  <a class="legal-btn" href="privacy.html">Privacy Policy</a>
+</nav>
+
 </section>
 </div>
 <script>
@@ -279,8 +256,8 @@ function selected(name) {
 }
 function hexToBytes(hex) {
   const clean = hex.replace(/\s+/g, "");
-  if (!/^[0-9a-fA-F]*$/.test(clean)) throw new Error(t("hexOnly"));
-  if (clean.length % 2 !== 0) throw new Error(t("evenDigits"));
+  if (!/^[0-9a-fA-F]*$/.test(clean)) throw new Error("Hex input may contain only the characters 0–9 and a–f.");
+  if (clean.length % 2 !== 0) throw new Error("Hex input uses two digits per byte, so the number of hexadecimal characters must be even.");
   const bytes = new Uint8Array(clean.length / 2);
   for (let i = 0; i < clean.length; i += 2) bytes[i / 2] = parseInt(clean.slice(i, i + 2), 16);
   return bytes;
@@ -295,20 +272,20 @@ async function hash() {
     const data = mode === "hex"
       ? hexToBytes(inputEl.value)
       : new TextEncoder().encode(inputEl.value);
-    if (data.length === 0) throw new Error(t("enterInput"));
+    if (data.length === 0) throw new Error("Enter an input value first.");
     if (!globalThis.crypto || !crypto.subtle) throw new Error("Web Crypto is not available in this browser. Open the file in a secure context in a current browser.");
     const digest = await crypto.subtle.digest("SHA-256", data);
     outputEl.value = bytesToHex(new Uint8Array(digest), selected("outputMode") === "upper");
-    statusEl.textContent = t("doneHashed") + data.length + t("bytesInput");
+    statusEl.textContent = "Done — hashed " + data.length + " bytes of input with SHA-256.";
   } catch (err) {
     outputEl.value = "";
-    statusEl.textContent = t("errorPrefix") + err.message;
+    statusEl.textContent = "Error: " + err.message;
   }
 }
 document.getElementById("hashBtn").addEventListener("click", hash);
 document.getElementById("copyBtn").addEventListener("click", async () => {
   if (!outputEl.value) {
-    statusEl.textContent = t("runHashFirst");
+    statusEl.textContent = "Run SHA-256 Hash first.";
     return;
   }
 
@@ -348,13 +325,13 @@ document.getElementById("copyBtn").addEventListener("click", async () => {
   }
 
   if (copied) {
-    statusEl.textContent = t("resultCopied");
+    statusEl.textContent = "Result copied.";
   } else {
     // Leave the actual result selected so the user can use the browser's Copy command.
     outputEl.focus();
     outputEl.select();
     outputEl.setSelectionRange(0, outputEl.value.length);
-    statusEl.textContent = t("autoCopyBlocked");
+    statusEl.textContent = "Automatic copy was blocked. Press and hold the selected result, then choose Copy.";
   }
 });
 document.querySelectorAll('input[name="outputMode"]').forEach(el => el.addEventListener("change", () => {
@@ -362,8 +339,8 @@ document.querySelectorAll('input[name="outputMode"]').forEach(el => el.addEventL
 }));
 document.querySelectorAll('input[name="inputMode"]').forEach(el => el.addEventListener("change", () => {
   inputStatusEl.textContent = selected("inputMode") === "hex"
-    ? t("inputStatusHex")
-    : t("inputStatusUtf8");
+    ? "Hex mode: converts the entered hexadecimal string to actual bytes before hashing."
+    : "UTF-8 mode: converts the entered characters to UTF-8 bytes.";
 }));
 
 })();
@@ -426,9 +403,9 @@ function bytesToHex(bytes){return [...bytes].map(b=>b.toString(16).padStart(2,'0
 $('toHex12').onclick=async()=>{try{
   requireWords();
   const input=$('mnIn12').value.trim().toLowerCase(), list=input.split(/\s+/).filter(Boolean);
-  if(list.length!==12)throw Error(t('exactly12')+list.length+t('wordsEnter12'));
+  if(list.length!==12)throw Error('There are '+list.length+' words. Enter exactly 12.');
   let bits='';
-  for(const w of list){const ix=words.indexOf(w);if(ix<0)throw Error(t('wordNotInList')+w);bits+=ix.toString(2).padStart(11,'0');}
+  for(const w of list){const ix=words.indexOf(w);if(ix<0)throw Error('Word not in the BIP39 list: '+w);bits+=ix.toString(2).padStart(11,'0');}
   const ent=bits.slice(0,128), given=bits.slice(128), expected=(await sha256(bitsToBytes(ent))).slice(0,4), hex=bitsToHex(ent);
   if(given!==expected){
     $('hexOut12').innerHTML='<div class="status bad">Checksum mismatch: this is not a valid BIP39 12-word mnemonic.\\nRecovered entropy (for reference): '+hex+'\\nInput checksum: '+given+' / Calculated checksum: '+expected+'</div>';
@@ -441,7 +418,7 @@ $('toHex12').onclick=async()=>{try{
 $('toWords').onclick=async()=>{try{
   requireWords();
   const hex=$('hexIn').value.trim().toLowerCase().replace(/^0x/,'');
-  if(!/^(?:[0-9a-f]{32}|[0-9a-f]{64})$/.test(hex))throw Error(t('enter32or64'));
+  if(!/^(?:[0-9a-f]{32}|[0-9a-f]{64})$/.test(hex))throw Error('Enter exactly 32 or 64 hexadecimal digits.');
   const entropy=hexToBits(hex), is12=hex.length===32, count=is12?12:24;
   const checksum=(await sha256(bitsToBytes(entropy))).slice(0,is12?4:8);
   const all=entropy+checksum, out=[];
@@ -450,7 +427,7 @@ $('toWords').onclick=async()=>{try{
   $(target).value=out.join(' ');
   $('wordsOut').innerHTML='<div class="status ok">Conversion complete: generated '+count+' words. Used '+(is12?'128-bit entropy and a 4-bit checksum':'256-bit entropy and an 8-bit checksum')+'.</div><div class="grid">'+out.map((w,i)=>'<div class="word"><b>'+(i+1)+'.</b>'+w+'</div>').join('')+'</div>';
 }catch(e){$('wordsOut').innerHTML='<div class="status bad">'+e.message+'</div>'}};
-$('toHex').onclick=async()=>{try{requireWords();const input=$('mnIn').value.trim().toLowerCase();const list=input.split(/\s+/).filter(Boolean);if(list.length!==24)throw Error('There are '+list.length+' words. Enter exactly 24.');let bits='';for(const w of list){const ix=words.indexOf(w);if(ix<0)throw Error(t('wordNotInList')+w);bits+=ix.toString(2).padStart(11,'0')}const ent=bits.slice(0,256),given=bits.slice(256);const expected=(await sha256(bitsToBytes(ent))).slice(0,8);const hex=bitsToHex(ent);if(given!==expected){$('hexOut').innerHTML='<div class="status bad">Checksum mismatch: this is not a valid BIP39 24-word mnemonic.\nRecovered entropy (for reference): '+hex+'\nInput checksum: '+given+' / Calculated checksum: '+expected+'</div>';return}$('hexOut').innerHTML='<div class="status ok">Verification succeeded: this is a valid BIP39 24-word mnemonic.</div><label>Recovered 64-digit hexadecimal</label><textarea readonly>'+hex+'</textarea><button class="secondary" id="copyHex">Copy hexadecimal</button>';$('copyHex').onclick=()=>navigator.clipboard?.writeText(hex);}catch(e){$('hexOut').innerHTML='<div class="status bad">'+e.message+'</div>'}};
+$('toHex').onclick=async()=>{try{requireWords();const input=$('mnIn').value.trim().toLowerCase();const list=input.split(/\s+/).filter(Boolean);if(list.length!==24)throw Error('There are '+list.length+' words. Enter exactly 24.');let bits='';for(const w of list){const ix=words.indexOf(w);if(ix<0)throw Error('Word not in the BIP39 list: '+w);bits+=ix.toString(2).padStart(11,'0')}const ent=bits.slice(0,256),given=bits.slice(256);const expected=(await sha256(bitsToBytes(ent))).slice(0,8);const hex=bitsToHex(ent);if(given!==expected){$('hexOut').innerHTML='<div class="status bad">Checksum mismatch: this is not a valid BIP39 24-word mnemonic.\nRecovered entropy (for reference): '+hex+'\nInput checksum: '+given+' / Calculated checksum: '+expected+'</div>';return}$('hexOut').innerHTML='<div class="status ok">Verification succeeded: this is a valid BIP39 24-word mnemonic.</div><label>Recovered 64-digit hexadecimal</label><textarea readonly>'+hex+'</textarea><button class="secondary" id="copyHex">Copy hexadecimal</button>';$('copyHex').onclick=()=>navigator.clipboard?.writeText(hex);}catch(e){$('hexOut').innerHTML='<div class="status bad">'+e.message+'</div>'}};
 
 })();
 
@@ -478,12 +455,12 @@ async function signIn() {
     return;
   }
   try {
-    if (status) status.textContent = t("signingIn");
+    if (status) status.textContent = "Signing in...";
     if (signinBtn) signinBtn.disabled = true;
     const auth = await Pi.authenticate(["username", "payments", "wallet_address"], onIncompletePaymentFound);
     piUser = auth.user;
     piAccessToken = auth.accessToken;
-    if (status) status.textContent = t("signedInAs") + (piUser.username || "user");
+    if (status) status.textContent = "Signed in as @" + (piUser.username || "user");
     if (signinBtn) signinBtn.disabled = true;
     if (payBtn) {
       payBtn.disabled = false;
@@ -492,7 +469,7 @@ async function signIn() {
     if (typeof enableA2UButton === "function") enableA2UButton();
   } catch (e) {
     console.error(e);
-    if (status) status.textContent = t("signInFailed") + (e.message || e);
+    if (status) status.textContent = "Sign-in failed: " + (e.message || e);
     if (signinBtn) signinBtn.disabled = false;
   }
 }
@@ -509,7 +486,7 @@ async function createPayment() {
   }
   const status = document.getElementById("pi-status");
   try {
-    if (status) status.textContent = t("creatingPayment");
+    if (status) status.textContent = "Creating payment...";
     const payment = await Pi.createPayment(
       {
         amount: 1,
@@ -546,7 +523,7 @@ async function createPayment() {
           }
         },
         onCancel: () => {
-          if (status) status.textContent = t("paymentCancelled");
+          if (status) status.textContent = "Payment cancelled.";
         },
         onError: (error) => {
           if (status) status.textContent = "Payment error: " + (error.message || error);
@@ -569,7 +546,7 @@ async function sendA2U() {
     return;
   }
   try {
-    if (status) status.textContent = t("sending");
+    if (status) status.textContent = "Sending...";
     if (btn) btn.disabled = true;
 
     const res = await fetch("/.netlify/functions/send-a2u", {
@@ -581,10 +558,10 @@ async function sendA2U() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || JSON.stringify(data));
 
-    if (status) status.textContent = t("successSent");
+    if (status) status.textContent = "Success! Test-Pi has been sent.";
   } catch (err) {
     console.error(err);
-    if (status) status.textContent = t("failed") + (err.message || err);
+    if (status) status.textContent = "Failed: " + (err.message || err);
     if (btn) btn.disabled = false;
   }
 }
@@ -610,611 +587,5 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 </script>
-
-<script>
-// ===== Multi-language Support =====
-const translations = {
-  en: {
-    langLabel: "Language:",
-    notSignedIn: "Not signed in",
-    signInWithPi: "Sign in with Pi",
-    supportWithPi: "Support with Pi (1π)",
-    getTestPi: "Get Test Pi (A2U)",
-    a2uDesc: "After signing in, press the button and the app will send you 0.01 Test-Pi.<br>(For hackathon mission · no value)",
-    pleaseSignIn: "Please sign in first",
-    receiveTestPi: "Receive 0.01 Test Pi",
-    refreshPage: "↻ Refresh page",
-    appTitle: "Mnemonic tool",
-    disclaimerHeading: "Disclaimer",
-    disclaimer: "This app is intended for practice to help you understand the concepts of SHA-256 and Bip39-Mnemonic. You must never enter your actual entropy or mnemonic while connected to the internet.",
-    description: "Description",
-    tip: "Tip: It is also possible to generate Entropy(hex) with 16-PingPong-balls or 16-sided dice.",
-    shortDesc: "<strong>Short description.</strong> Mnemonic tool is a practice app for learning how SHA-256 and BIP39 mnemonics fit together. It hashes text or hexadecimal input, converts 128-bit and 256-bit hex into 12-word and 24-word BIP39 mnemonics, and checks the checksum when converting a mnemonic back to hex.",
-    entropyTitle: "Entropy for BIP39",
-    shaTitle: "SHA-256 Offline Tool",
-    securityHeading: "Security notice",
-    security: "This page does not send your input to an external server. When handling sensitive Entropy(hex, binary, mnemonic), seeds and private keys, switch the browser to offline mode and run the file on a trusted device. After handling, remember to reset or format or destroy the device completely.",
-    shaSub: "Hashes the input data with SHA-256. Works in desktop and mobile browsers without an internet connection.",
-    inputOption: "1. Input option",
-    utf8: "UTF-8 (including ASCII)",
-    hexMode: "Hex (Bip39 checksum)",
-    inputLabel: "Input",
-    inputPlaceholder: "Enter text or hexadecimal data to hash.",
-    inputStatusUtf8: "UTF-8 mode: converts the entered characters to UTF-8 bytes.",
-    inputStatusHex: "Hex mode: converts the entered hexadecimal string to actual bytes before hashing.",
-    outputOption: "2. Output option",
-    hexLower: "Hex (Lower case)",
-    hexUpper: "Hex (Upper case)",
-    hashResult: "3. SHA-256 hash result",
-    hashBtn: "SHA-256 Hash",
-    outputLabel: "Output (32 bytes / 64 hex characters)",
-    outputPlaceholder: "The SHA-256 result will appear here.",
-    ready: "Ready",
-    copyResult: "Copy result",
-    bipTitle: "BIP39 Offline Hex ↔ Mnemonic Converter",
-    bipSub: "Fully offline · 128-bit (32 hex digits) ↔ 12 words and 256-bit (64 hex digits) ↔ 24 words · checksum verification",
-    wordListTitle: "1. BIP39 English word list",
-    wordListOk: "The official 2,048 BIP39 English words are embedded in this HTML file. No separate TXT file or internet connection is required.",
-    hexToMn: "2. Hex → BIP39 mnemonic",
-    hexInLabel: "32-digit (128-bit) or 64-digit (256-bit) hexadecimal",
-    hexInPlaceholder: "Enter 32 or 64 hex digits.",
-    toWordsBtn: "Convert to 12 or 24 words",
-    mnToHex12: "3. 12 words → 32-digit hexadecimal",
-    mnIn12Label: "12 BIP39 English words (separated by spaces or line breaks)",
-    mnIn12Placeholder: "Enter 12 words.",
-    toHex12Btn: "Restore hexadecimal and verify checksum",
-    mnToHex24: "4. 24 words → 64-digit hexadecimal",
-    mnIn24Label: "24 BIP39 English words (separated by spaces or line breaks)",
-    mnIn24Placeholder: "Enter 24 words.",
-    toHex24Btn: "Restore hexadecimal and verify checksum",
-    scopeTitle: "Scope and security",
-    privacyTitle: "Privacy Policy for Mnemonic tool",
-    // Dynamic messages
-    signingIn: "Signing in...",
-    signedInAs: "Signed in as @",
-    signInFailed: "Sign-in failed: ",
-    creatingPayment: "Creating payment...",
-    paymentCancelled: "Payment cancelled.",
-    sending: "Sending...",
-    successSent: "Success! Test-Pi has been sent.",
-    failed: "Failed: ",
-    errorPrefix: "Error: ",
-    doneHashed: "Done — hashed ",
-    bytesInput: " bytes of input with SHA-256.",
-    resultCopied: "Result copied.",
-    runHashFirst: "Run SHA-256 Hash first.",
-    autoCopyBlocked: "Automatic copy was blocked. Press and hold the selected result, then choose Copy.",
-    // Errors
-    hexOnly: "Hex input may contain only the characters 0–9 and a–f.",
-    evenDigits: "Hex input uses two digits per byte, so the number of hexadecimal characters must be even.",
-    enterInput: "Enter an input value first.",
-    wordNotInList: "Word not in the BIP39 list: ",
-    exactly12: "There are ",
-    wordsEnter12: " words. Enter exactly 12.",
-    exactly24: " words. Enter exactly 24.",
-    enter32or64: "Enter exactly 32 or 64 hexadecimal digits.",
-    checksumMismatch: "Checksum mismatch: this is not a valid BIP39 ",
-    validMnemonic: "Verification succeeded: this is a valid BIP39 ",
-    conversionComplete: "Conversion complete: generated ",
-    wordsGenerated: " words."
-  },
-  ko: {
-    langLabel: "언어:",
-    notSignedIn: "로그인되지 않음",
-    signInWithPi: "Pi로 로그인",
-    supportWithPi: "Pi로 지원 (1π)",
-    getTestPi: "테스트 Pi 받기 (A2U)",
-    a2uDesc: "로그인한 후 버튼을 누르면 앱이 0.01 테스트 Pi를 보냅니다.<br>(해커톤 미션용 · 가치 없음)",
-    pleaseSignIn: "먼저 로그인하세요",
-    receiveTestPi: "0.01 테스트 Pi 받기",
-    refreshPage: "↻ 페이지 새로고침",
-    appTitle: "니모닉 도구",
-    disclaimerHeading: "면책 조항",
-    disclaimer: "이 앱은 SHA-256과 BIP39 니모닉 개념을 이해하기 위한 연습용입니다. 인터넷에 연결된 상태에서 실제 엔트로피나 니모닉을 절대 입력하지 마세요.",
-    description: "설명",
-    tip: "팁: 16개의 탁구공이나 16면 주사위로도 엔트로피(hex)를 생성할 수 있습니다.",
-    shortDesc: "<strong>간단한 설명.</strong> 니모닉 도구는 SHA-256과 BIP39 니모닉이 어떻게 연결되는지 배우는 연습 앱입니다. 텍스트나 16진수 입력을 해시하고, 128비트와 256비트 hex를 12단어와 24단어 BIP39 니모닉으로 변환하며, 역변환 시 체크섬을 확인합니다.",
-    entropyTitle: "BIP39용 엔트로피",
-    shaTitle: "SHA-256 오프라인 도구",
-    securityHeading: "보안 안내",
-    security: "이 페이지는 입력을 외부 서버로 전송하지 않습니다. 민감한 엔트로피(hex, 이진, 니모닉), 시드, 개인키를 다룰 때는 브라우저를 오프라인 모드로 전환하고 신뢰할 수 있는 기기에서 파일을 실행하세요. 처리 후 기기를 완전히 초기화하거나 폐기하세요.",
-    shaSub: "입력 데이터를 SHA-256으로 해시합니다. 인터넷 연결 없이 데스크톱과 모바일 브라우저에서 작동합니다.",
-    inputOption: "1. 입력 옵션",
-    utf8: "UTF-8 (ASCII 포함)",
-    hexMode: "Hex (BIP39 체크섬)",
-    inputLabel: "입력",
-    inputPlaceholder: "해시할 텍스트 또는 16진수 데이터를 입력하세요.",
-    inputStatusUtf8: "UTF-8 모드: 입력된 문자를 UTF-8 바이트로 변환합니다.",
-    inputStatusHex: "Hex 모드: 입력된 16진수 문자열을 실제 바이트로 변환한 후 해시합니다.",
-    outputOption: "2. 출력 옵션",
-    hexLower: "Hex (소문자)",
-    hexUpper: "Hex (대문자)",
-    hashResult: "3. SHA-256 해시 결과",
-    hashBtn: "SHA-256 해시",
-    outputLabel: "출력 (32바이트 / 64 hex 문자)",
-    outputPlaceholder: "SHA-256 결과가 여기에 표시됩니다.",
-    ready: "준비됨",
-    copyResult: "결과 복사",
-    bipTitle: "BIP39 오프라인 Hex ↔ 니모닉 변환기",
-    bipSub: "완전 오프라인 · 128비트(32 hex) ↔ 12단어, 256비트(64 hex) ↔ 24단어 · 체크섬 검증",
-    wordListTitle: "1. BIP39 영어 단어 목록",
-    wordListOk: "공식 2,048개 BIP39 영어 단어가 이 HTML 파일에 내장되어 있습니다. 별도의 TXT 파일이나 인터넷 연결이 필요 없습니다.",
-    hexToMn: "2. Hex → BIP39 니모닉",
-    hexInLabel: "32자리(128비트) 또는 64자리(256비트) 16진수",
-    hexInPlaceholder: "32 또는 64개의 hex 숫자를 입력하세요.",
-    toWordsBtn: "12 또는 24단어로 변환",
-    mnToHex12: "3. 12단어 → 32자리 16진수",
-    mnIn12Label: "12개의 BIP39 영어 단어 (공백 또는 줄바꿈으로 구분)",
-    mnIn12Placeholder: "12개의 단어를 입력하세요.",
-    toHex12Btn: "16진수 복원 및 체크섬 검증",
-    mnToHex24: "4. 24단어 → 64자리 16진수",
-    mnIn24Label: "24개의 BIP39 영어 단어 (공백 또는 줄바꿈으로 구분)",
-    mnIn24Placeholder: "24개의 단어를 입력하세요.",
-    toHex24Btn: "16진수 복원 및 체크섬 검증",
-    scopeTitle: "범위 및 보안",
-    privacyTitle: "니모닉 도구 개인정보 처리방침",
-    signingIn: "로그인 중...",
-    signedInAs: "로그인됨: @",
-    signInFailed: "로그인 실패: ",
-    creatingPayment: "결제 생성 중...",
-    paymentCancelled: "결제가 취소되었습니다.",
-    sending: "전송 중...",
-    successSent: "성공! 테스트 Pi가 전송되었습니다.",
-    failed: "실패: ",
-    errorPrefix: "오류: ",
-    doneHashed: "완료 — ",
-    bytesInput: " 바이트 입력을 SHA-256으로 해시했습니다.",
-    resultCopied: "결과가 복사되었습니다.",
-    runHashFirst: "먼저 SHA-256 해시를 실행하세요.",
-    autoCopyBlocked: "자동 복사가 차단되었습니다. 선택된 결과를 길게 누른 후 복사를 선택하세요.",
-    hexOnly: "Hex 입력은 0–9와 a–f 문자만 허용됩니다.",
-    evenDigits: "Hex 입력은 바이트당 두 자리이므로 16진수 문자 수는 짝수여야 합니다.",
-    enterInput: "먼저 입력값을 입력하세요.",
-    wordNotInList: "BIP39 목록에 없는 단어: ",
-    exactly12: "단어가 ",
-    wordsEnter12: "개입니다. 정확히 12개를 입력하세요.",
-    exactly24: "개입니다. 정확히 24개를 입력하세요.",
-    enter32or64: "정확히 32 또는 64개의 16진수 숫자를 입력하세요.",
-    checksumMismatch: "체크섬 불일치: 유효한 BIP39 ",
-    validMnemonic: "검증 성공: 유효한 BIP39 ",
-    conversionComplete: "변환 완료: ",
-    wordsGenerated: "개의 단어가 생성되었습니다."
-  },
-  zh: {
-    langLabel: "语言:",
-    notSignedIn: "未登录",
-    signInWithPi: "使用 Pi 登录",
-    supportWithPi: "用 Pi 支持 (1π)",
-    getTestPi: "获取测试 Pi (A2U)",
-    a2uDesc: "登录后按下按钮，应用将向您发送 0.01 测试 Pi。<br>(黑客松任务 · 无价值)",
-    pleaseSignIn: "请先登录",
-    receiveTestPi: "接收 0.01 测试 Pi",
-    refreshPage: "↻ 刷新页面",
-    appTitle: "助记词工具",
-    disclaimerHeading: "免责声明",
-    disclaimer: "本应用仅用于练习，帮助您理解 SHA-256 和 BIP39 助记词概念。切勿在连接互联网时输入真实的熵或助记词。",
-    description: "说明",
-    tip: "提示：也可以使用 16 个乒乓球或 16 面骰子生成熵 (hex)。",
-    shortDesc: "<strong>简短说明。</strong> 助记词工具是一个练习应用，用于学习 SHA-256 和 BIP39 助记词如何结合。它可以对文本或十六进制输入进行哈希，将 128 位和 256 位 hex 转换为 12 词和 24 词 BIP39 助记词，并在转换回 hex 时检查校验和。",
-    entropyTitle: "BIP39 熵",
-    shaTitle: "SHA-256 离线工具",
-    securityHeading: "安全提示",
-    security: "本页面不会将您的输入发送到外部服务器。处理敏感熵 (hex、二进制、助记词)、种子和私钥时，请将浏览器切换到离线模式，并在可信设备上运行文件。处理后请完全重置或销毁设备。",
-    shaSub: "使用 SHA-256 对输入数据进行哈希。无需互联网连接即可在桌面和移动浏览器中运行。",
-    inputOption: "1. 输入选项",
-    utf8: "UTF-8 (包括 ASCII)",
-    hexMode: "Hex (BIP39 校验和)",
-    inputLabel: "输入",
-    inputPlaceholder: "输入要哈希的文本或十六进制数据。",
-    inputStatusUtf8: "UTF-8 模式：将输入的字符转换为 UTF-8 字节。",
-    inputStatusHex: "Hex 模式：在哈希前将输入的十六进制字符串转换为实际字节。",
-    outputOption: "2. 输出选项",
-    hexLower: "Hex (小写)",
-    hexUpper: "Hex (大写)",
-    hashResult: "3. SHA-256 哈希结果",
-    hashBtn: "SHA-256 哈希",
-    outputLabel: "输出 (32 字节 / 64 个 hex 字符)",
-    outputPlaceholder: "SHA-256 结果将显示在此处。",
-    ready: "就绪",
-    copyResult: "复制结果",
-    bipTitle: "BIP39 离线 Hex ↔ 助记词转换器",
-    bipSub: "完全离线 · 128 位 (32 hex) ↔ 12 词 和 256 位 (64 hex) ↔ 24 词 · 校验和验证",
-    wordListTitle: "1. BIP39 英文单词列表",
-    wordListOk: "官方 2,048 个 BIP39 英文单词已嵌入此 HTML 文件中。无需单独的 TXT 文件或互联网连接。",
-    hexToMn: "2. Hex → BIP39 助记词",
-    hexInLabel: "32 位 (128 位) 或 64 位 (256 位) 十六进制",
-    hexInPlaceholder: "输入 32 或 64 个 hex 数字。",
-    toWordsBtn: "转换为 12 或 24 词",
-    mnToHex12: "3. 12 词 → 32 位十六进制",
-    mnIn12Label: "12 个 BIP39 英文单词 (用空格或换行分隔)",
-    mnIn12Placeholder: "输入 12 个单词。",
-    toHex12Btn: "恢复十六进制并验证校验和",
-    mnToHex24: "4. 24 词 → 64 位十六进制",
-    mnIn24Label: "24 个 BIP39 英文单词 (用空格或换行分隔)",
-    mnIn24Placeholder: "输入 24 个单词。",
-    toHex24Btn: "恢复十六进制并验证校验和",
-    scopeTitle: "范围与安全",
-    privacyTitle: "助记词工具隐私政策",
-    signingIn: "正在登录...",
-    signedInAs: "已登录为 @",
-    signInFailed: "登录失败：",
-    creatingPayment: "正在创建支付...",
-    paymentCancelled: "支付已取消。",
-    sending: "正在发送...",
-    successSent: "成功！测试 Pi 已发送。",
-    failed: "失败：",
-    errorPrefix: "错误：",
-    doneHashed: "完成 — 已对 ",
-    bytesInput: " 字节输入进行 SHA-256 哈希。",
-    resultCopied: "结果已复制。",
-    runHashFirst: "请先运行 SHA-256 哈希。",
-    autoCopyBlocked: "自动复制被阻止。请长按选定的结果，然后选择复制。",
-    hexOnly: "Hex 输入只能包含字符 0–9 和 a–f。",
-    evenDigits: "Hex 输入每个字节使用两位，因此十六进制字符数必须为偶数。",
-    enterInput: "请先输入值。",
-    wordNotInList: "不在 BIP39 列表中的单词：",
-    exactly12: "有 ",
-    wordsEnter12: " 个单词。请输入恰好 12 个。",
-    exactly24: " 个单词。请输入恰好 24 个。",
-    enter32or64: "请输入恰好 32 或 64 个十六进制数字。",
-    checksumMismatch: "校验和不匹配：这不是有效的 BIP39 ",
-    validMnemonic: "验证成功：这是有效的 BIP39 ",
-    conversionComplete: "转换完成：已生成 ",
-    wordsGenerated: " 个单词。"
-  },
-  es: {
-    langLabel: "Idioma:",
-    notSignedIn: "No has iniciado sesión",
-    signInWithPi: "Iniciar sesión con Pi",
-    supportWithPi: "Apoyar con Pi (1π)",
-    getTestPi: "Obtener Pi de prueba (A2U)",
-    a2uDesc: "Después de iniciar sesión, presiona el botón y la app te enviará 0.01 Pi de prueba.<br>(Para la misión del hackathon · sin valor)",
-    pleaseSignIn: "Por favor, inicia sesión primero",
-    receiveTestPi: "Recibir 0.01 Pi de prueba",
-    refreshPage: "↻ Actualizar página",
-    appTitle: "Herramienta de mnemónicos",
-    disclaimerHeading: "Descargo de responsabilidad",
-    disclaimer: "Esta app está destinada a la práctica para ayudarte a entender los conceptos de SHA-256 y BIP39-Mnemónico. Nunca debes introducir tu entropía o mnemónico real mientras estés conectado a internet.",
-    description: "Descripción",
-    tip: "Consejo: También es posible generar Entropía (hex) con 16 pelotas de ping-pong o dados de 16 caras.",
-    shortDesc: "<strong>Descripción corta.</strong> La herramienta de mnemónicos es una app de práctica para aprender cómo se relacionan SHA-256 y los mnemónicos BIP39. Hashea texto o entrada hexadecimal, convierte hex de 128 y 256 bits en mnemónicos BIP39 de 12 y 24 palabras, y verifica la suma de comprobación al convertir de vuelta.",
-    entropyTitle: "Entropía para BIP39",
-    shaTitle: "Herramienta SHA-256 sin conexión",
-    securityHeading: "Aviso de seguridad",
-    security: "Esta página no envía tu entrada a un servidor externo. Al manejar Entropía sensible (hex, binaria, mnemónico), semillas y claves privadas, cambia el navegador a modo sin conexión y ejecuta el archivo en un dispositivo de confianza. Después, restablece o destruye completamente el dispositivo.",
-    shaSub: "Hashea los datos de entrada con SHA-256. Funciona en navegadores de escritorio y móviles sin conexión a internet.",
-    inputOption: "1. Opción de entrada",
-    utf8: "UTF-8 (incluyendo ASCII)",
-    hexMode: "Hex (suma de comprobación BIP39)",
-    inputLabel: "Entrada",
-    inputPlaceholder: "Introduce texto o datos hexadecimales para hashear.",
-    inputStatusUtf8: "Modo UTF-8: convierte los caracteres introducidos a bytes UTF-8.",
-    inputStatusHex: "Modo Hex: convierte la cadena hexadecimal introducida a bytes reales antes de hashear.",
-    outputOption: "2. Opción de salida",
-    hexLower: "Hex (minúsculas)",
-    hexUpper: "Hex (mayúsculas)",
-    hashResult: "3. Resultado del hash SHA-256",
-    hashBtn: "Hash SHA-256",
-    outputLabel: "Salida (32 bytes / 64 caracteres hex)",
-    outputPlaceholder: "El resultado SHA-256 aparecerá aquí.",
-    ready: "Listo",
-    copyResult: "Copiar resultado",
-    bipTitle: "Conversor BIP39 sin conexión Hex ↔ Mnemónico",
-    bipSub: "Totalmente sin conexión · 128 bits (32 hex) ↔ 12 palabras y 256 bits (64 hex) ↔ 24 palabras · verificación de suma de comprobación",
-    wordListTitle: "1. Lista de palabras BIP39 en inglés",
-    wordListOk: "Las 2.048 palabras oficiales BIP39 en inglés están incrustadas en este archivo HTML. No se requiere archivo TXT separado ni conexión a internet.",
-    hexToMn: "2. Hex → mnemónico BIP39",
-    hexInLabel: "Hexadecimal de 32 dígitos (128 bits) o 64 dígitos (256 bits)",
-    hexInPlaceholder: "Introduce 32 o 64 dígitos hex.",
-    toWordsBtn: "Convertir a 12 o 24 palabras",
-    mnToHex12: "3. 12 palabras → hexadecimal de 32 dígitos",
-    mnIn12Label: "12 palabras BIP39 en inglés (separadas por espacios o saltos de línea)",
-    mnIn12Placeholder: "Introduce 12 palabras.",
-    toHex12Btn: "Restaurar hexadecimal y verificar suma de comprobación",
-    mnToHex24: "4. 24 palabras → hexadecimal de 64 dígitos",
-    mnIn24Label: "24 palabras BIP39 en inglés (separadas por espacios o saltos de línea)",
-    mnIn24Placeholder: "Introduce 24 palabras.",
-    toHex24Btn: "Restaurar hexadecimal y verificar suma de comprobación",
-    scopeTitle: "Alcance y seguridad",
-    privacyTitle: "Política de privacidad de la herramienta de mnemónicos",
-    signingIn: "Iniciando sesión...",
-    signedInAs: "Conectado como @",
-    signInFailed: "Error al iniciar sesión: ",
-    creatingPayment: "Creando pago...",
-    paymentCancelled: "Pago cancelado.",
-    sending: "Enviando...",
-    successSent: "¡Éxito! Se ha enviado el Pi de prueba.",
-    failed: "Falló: ",
-    errorPrefix: "Error: ",
-    doneHashed: "Hecho — hasheados ",
-    bytesInput: " bytes de entrada con SHA-256.",
-    resultCopied: "Resultado copiado.",
-    runHashFirst: "Ejecuta primero el Hash SHA-256.",
-    autoCopyBlocked: "La copia automática fue bloqueada. Mantén pulsado el resultado seleccionado y elige Copiar.",
-    hexOnly: "La entrada Hex solo puede contener los caracteres 0–9 y a–f.",
-    evenDigits: "La entrada Hex usa dos dígitos por byte, por lo que el número de caracteres hexadecimales debe ser par.",
-    enterInput: "Introduce primero un valor de entrada.",
-    wordNotInList: "Palabra no en la lista BIP39: ",
-    exactly12: "Hay ",
-    wordsEnter12: " palabras. Introduce exactamente 12.",
-    exactly24: " palabras. Introduce exactamente 24.",
-    enter32or64: "Introduce exactamente 32 o 64 dígitos hexadecimales.",
-    checksumMismatch: "Suma de comprobación no coincide: esto no es un mnemónico BIP39 válido de ",
-    validMnemonic: "Verificación exitosa: este es un mnemónico BIP39 válido de ",
-    conversionComplete: "Conversión completa: generadas ",
-    wordsGenerated: " palabras."
-  },
-  ja: {
-    langLabel: "言語:",
-    notSignedIn: "ログインしていません",
-    signInWithPi: "Piでログイン",
-    supportWithPi: "Piでサポート (1π)",
-    getTestPi: "テストPiを取得 (A2U)",
-    a2uDesc: "ログイン後にボタンを押すと、アプリが0.01テストPiを送信します。<br>(ハッカソンミッション用 · 価値なし)",
-    pleaseSignIn: "まずログインしてください",
-    receiveTestPi: "0.01テストPiを受け取る",
-    refreshPage: "↻ ページを更新",
-    appTitle: "ニーモニックツール",
-    disclaimerHeading: "免責事項",
-    disclaimer: "このアプリはSHA-256とBIP39ニーモニックの概念を理解するための練習用です。インターネットに接続した状態で実際のエントロピーやニーモニックを絶対に入力しないでください。",
-    description: "説明",
-    tip: "ヒント：16個のピンポン球や16面サイコロでもエントロピー(hex)を生成できます。",
-    shortDesc: "<strong>簡単な説明。</strong> ニーモニックツールは、SHA-256とBIP39ニーモニックがどのように結びつくかを学ぶ練習アプリです。テキストまたは16進数入力をハッシュし、128ビットと256ビットのhexを12語と24語のBIP39ニーモニックに変換し、逆変換時にチェックサムを確認します。",
-    entropyTitle: "BIP39用エントロピー",
-    shaTitle: "SHA-256オフラインツール",
-    securityHeading: "セキュリティ注意",
-    security: "このページは入力を外部サーバーに送信しません。機密のエントロピー(hex、バイナリ、ニーモニック)、シード、秘密鍵を扱うときは、ブラウザをオフラインモードに切り替え、信頼できるデバイスでファイルを実行してください。処理後はデバイスを完全にリセットまたは破棄してください。",
-    shaSub: "入力データをSHA-256でハッシュします。インターネット接続なしでデスクトップおよびモバイルブラウザで動作します。",
-    inputOption: "1. 入力オプション",
-    utf8: "UTF-8 (ASCII含む)",
-    hexMode: "Hex (BIP39チェックサム)",
-    inputLabel: "入力",
-    inputPlaceholder: "ハッシュするテキストまたは16進数データを入力してください。",
-    inputStatusUtf8: "UTF-8モード：入力された文字をUTF-8バイトに変換します。",
-    inputStatusHex: "Hexモード：入力された16進数文字列を実際のバイトに変換してからハッシュします。",
-    outputOption: "2. 出力オプション",
-    hexLower: "Hex (小文字)",
-    hexUpper: "Hex (大文字)",
-    hashResult: "3. SHA-256ハッシュ結果",
-    hashBtn: "SHA-256ハッシュ",
-    outputLabel: "出力 (32バイト / 64 hex文字)",
-    outputPlaceholder: "SHA-256結果がここに表示されます。",
-    ready: "準備完了",
-    copyResult: "結果をコピー",
-    bipTitle: "BIP39オフライン Hex ↔ ニーモニック変換器",
-    bipSub: "完全オフライン · 128ビット (32 hex) ↔ 12語 および 256ビット (64 hex) ↔ 24語 · チェックサム検証",
-    wordListTitle: "1. BIP39英語単語リスト",
-    wordListOk: "公式の2,048個のBIP39英語単語がこのHTMLファイルに埋め込まれています。別のTXTファイルやインターネット接続は不要です。",
-    hexToMn: "2. Hex → BIP39ニーモニック",
-    hexInLabel: "32桁 (128ビット) または 64桁 (256ビット) の16進数",
-    hexInPlaceholder: "32または64個のhex数字を入力してください。",
-    toWordsBtn: "12または24語に変換",
-    mnToHex12: "3. 12語 → 32桁16進数",
-    mnIn12Label: "12個のBIP39英語単語 (スペースまたは改行で区切る)",
-    mnIn12Placeholder: "12個の単語を入力してください。",
-    toHex12Btn: "16進数を復元してチェックサムを検証",
-    mnToHex24: "4. 24語 → 64桁16進数",
-    mnIn24Label: "24個のBIP39英語単語 (スペースまたは改行で区切る)",
-    mnIn24Placeholder: "24個の単語を入力してください。",
-    toHex24Btn: "16進数を復元してチェックサムを検証",
-    scopeTitle: "範囲とセキュリティ",
-    privacyTitle: "ニーモニックツールのプライバシーポリシー",
-    signingIn: "ログイン中...",
-    signedInAs: "ログイン済み: @",
-    signInFailed: "ログイン失敗: ",
-    creatingPayment: "支払い作成中...",
-    paymentCancelled: "支払いがキャンセルされました。",
-    sending: "送信中...",
-    successSent: "成功！テストPiが送信されました。",
-    failed: "失敗: ",
-    errorPrefix: "エラー: ",
-    doneHashed: "完了 — ",
-    bytesInput: " バイトの入力をSHA-256でハッシュしました。",
-    resultCopied: "結果がコピーされました。",
-    runHashFirst: "まずSHA-256ハッシュを実行してください。",
-    autoCopyBlocked: "自動コピーがブロックされました。選択された結果を長押ししてからコピーを選択してください。",
-    hexOnly: "Hex入力は0–9とa–fの文字のみ使用できます。",
-    evenDigits: "Hex入力はバイトあたり2桁を使用するため、16進数文字数は偶数でなければなりません。",
-    enterInput: "まず入力値を入力してください。",
-    wordNotInList: "BIP39リストにない単語: ",
-    exactly12: "単語が ",
-    wordsEnter12: " 個あります。正確に12個入力してください。",
-    exactly24: " 個あります。正確に24個入力してください。",
-    enter32or64: "正確に32または64個の16進数数字を入力してください。",
-    checksumMismatch: "チェックサム不一致：これは有効なBIP39 ",
-    validMnemonic: "検証成功：これは有効なBIP39 ",
-    conversionComplete: "変換完了：",
-    wordsGenerated: " 語が生成されました。"
-  }
-};
-
-let currentLang = localStorage.getItem('mnemonicLang') || navigator.language.slice(0,2) || 'en';
-if (!translations[currentLang]) currentLang = 'en';
-
-function t(key) {
-  return (translations[currentLang] && translations[currentLang][key]) || translations.en[key] || key;
-}
-
-function applyTranslations() {
-  const lang = currentLang;
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-  document.title = t('appTitle');
-
-  // Language selector label
-  const langLabel = document.querySelector('label[for="langSelect"]');
-  if (langLabel) langLabel.textContent = t('langLabel');
-
-  // Pi section
-  const piStatus = document.getElementById('pi-status');
-  if (piStatus && (piStatus.textContent === 'Not signed in' || piStatus.dataset.default === 'true')) {
-    piStatus.textContent = t('notSignedIn');
-    piStatus.dataset.default = 'true';
-  }
-  const signinBtn = document.getElementById('signinBtn');
-  if (signinBtn) signinBtn.textContent = t('signInWithPi');
-  const payBtn = document.getElementById('payBtn');
-  if (payBtn) payBtn.textContent = t('supportWithPi');
-
-  // A2U
-  const a2uH3 = document.querySelector('#a2u-box h3');
-  if (a2uH3) a2uH3.textContent = t('getTestPi');
-  const a2uP = document.querySelector('#a2u-box p');
-  if (a2uP) a2uP.innerHTML = t('a2uDesc');
-  const a2uStatus = document.getElementById('a2u-status');
-  if (a2uStatus && (a2uStatus.textContent === 'Please sign in first' || a2uStatus.dataset.default === 'true')) {
-    a2uStatus.textContent = t('pleaseSignIn');
-    a2uStatus.dataset.default = 'true';
-  }
-  const a2uBtn = document.getElementById('a2uBtn');
-  if (a2uBtn) a2uBtn.textContent = t('receiveTestPi');
-
-  // Refresh
-  const refreshBtn = document.getElementById('pageRefreshBtn');
-  if (refreshBtn) refreshBtn.textContent = t('refreshPage');
-
-  // Header
-  const appTitle = document.querySelector('.app-title');
-  if (appTitle) appTitle.textContent = t('appTitle');
-  const disclaimerHeading = document.querySelector('.disclaimer-heading');
-  if (disclaimerHeading) disclaimerHeading.textContent = t('disclaimerHeading');
-  const disclaimerDiv = document.querySelector('.disclaimer');
-  if (disclaimerDiv) {
-    disclaimerDiv.innerHTML = '<strong class="disclaimer-heading">' + t('disclaimerHeading') + '</strong>' + t('disclaimer');
-  }
-
-  const descH2 = document.querySelector('#english-description h2');
-  if (descH2) descH2.textContent = t('description');
-  const tipP = document.querySelector('.description-tip');
-  if (tipP) tipP.textContent = t('tip');
-  const shortDesc = document.querySelector('#english-description p.note:not(.description-tip)');
-  if (shortDesc) shortDesc.innerHTML = t('shortDesc');
-
-  // SHA section
-  const entropyH2 = document.querySelector('.sha h2.tool-title');
-  if (entropyH2) entropyH2.textContent = t('entropyTitle');
-  const shaH3 = document.querySelector('.sha h3.tool-title');
-  if (shaH3) shaH3.textContent = t('shaTitle');
-  const securityHeading = document.querySelector('.security-heading');
-  if (securityHeading) securityHeading.textContent = t('securityHeading');
-  const securityBox = document.querySelector('.security-box');
-  if (securityBox) {
-    securityBox.innerHTML = '<strong class="security-heading">' + t('securityHeading') + '</strong>' + t('security');
-  }
-  const shaSub = document.querySelector('.sha .sub');
-  if (shaSub) shaSub.textContent = t('shaSub');
-
-  const inputOption = document.querySelector('.sha label.title');
-  if (inputOption && inputOption.textContent.includes('Input option')) inputOption.textContent = t('inputOption');
-  const utf8Label = document.querySelector('label.option input[value="utf8"]').parentElement;
-  if (utf8Label) utf8Label.innerHTML = '<input type="radio" name="inputMode" value="utf8" checked> ' + t('utf8');
-  const hexLabel = document.querySelector('label.option input[value="hex"]').parentElement;
-  if (hexLabel) hexLabel.innerHTML = '<input type="radio" name="inputMode" value="hex"> ' + t('hexMode');
-
-  const inputLabel = document.querySelector('label[for="input"]');
-  if (inputLabel) inputLabel.textContent = t('inputLabel');
-  const inputTA = document.getElementById('input');
-  if (inputTA) inputTA.placeholder = t('inputPlaceholder');
-  const inputStatus = document.getElementById('inputStatus');
-  if (inputStatus) {
-    const mode = document.querySelector('input[name="inputMode"]:checked')?.value || 'utf8';
-    inputStatus.textContent = mode === 'hex' ? t('inputStatusHex') : t('inputStatusUtf8');
-  }
-
-  const outputOption = Array.from(document.querySelectorAll('.sha label.title')).find(el => el.textContent.includes('Output option'));
-  if (outputOption) outputOption.textContent = t('outputOption');
-  const lowerLabel = document.querySelector('label.option input[value="lower"]').parentElement;
-  if (lowerLabel) lowerLabel.innerHTML = '<input type="radio" name="outputMode" value="lower" checked> ' + t('hexLower');
-  const upperLabel = document.querySelector('label.option input[value="upper"]').parentElement;
-  if (upperLabel) upperLabel.innerHTML = '<input type="radio" name="outputMode" value="upper"> ' + t('hexUpper');
-
-  const hashResultSpan = document.querySelector('.sha .row .title');
-  if (hashResultSpan) hashResultSpan.textContent = t('hashResult');
-  const hashBtn = document.getElementById('hashBtn');
-  if (hashBtn) hashBtn.textContent = t('hashBtn');
-  const outputLabel = document.querySelector('label[for="output"]');
-  if (outputLabel) outputLabel.textContent = t('outputLabel');
-  const outputTA = document.getElementById('output');
-  if (outputTA) outputTA.placeholder = t('outputPlaceholder');
-  const statusEl = document.getElementById('status');
-  if (statusEl && statusEl.textContent === 'Ready') statusEl.textContent = t('ready');
-  const copyBtn = document.getElementById('copyBtn');
-  if (copyBtn) copyBtn.textContent = t('copyResult');
-
-  // BIP section
-  const bipH2 = document.querySelector('.bip h2.tool-title');
-  if (bipH2) bipH2.textContent = t('bipTitle');
-  const bipSub = document.querySelector('.bip .sub');
-  if (bipSub) bipSub.textContent = t('bipSub');
-
-  const wordListH2 = document.querySelector('.bip .card h2');
-  if (wordListH2) wordListH2.textContent = t('wordListTitle');
-  const wordListStatus = document.querySelector('.bip .card .status.ok');
-  if (wordListStatus) wordListStatus.textContent = t('wordListOk');
-
-  // More BIP titles and labels (simplified targeting)
-  const cards = document.querySelectorAll('.bip .card');
-  if (cards[1]) {
-    const h2 = cards[1].querySelector('h2');
-    if (h2) h2.textContent = t('hexToMn');
-    const label = cards[1].querySelector('label');
-    if (label) label.textContent = t('hexInLabel');
-    const ta = cards[1].querySelector('textarea');
-    if (ta) ta.placeholder = t('hexInPlaceholder');
-    const btn = cards[1].querySelector('button');
-    if (btn) btn.textContent = t('toWordsBtn');
-  }
-  if (cards[2]) {
-    const h2 = cards[2].querySelector('h2');
-    if (h2) h2.textContent = t('mnToHex12');
-    const label = cards[2].querySelector('label');
-    if (label) label.textContent = t('mnIn12Label');
-    const ta = cards[2].querySelector('textarea');
-    if (ta) ta.placeholder = t('mnIn12Placeholder');
-    const btn = cards[2].querySelector('button');
-    if (btn) btn.textContent = t('toHex12Btn');
-  }
-  if (cards[3]) {
-    const h2 = cards[3].querySelector('h2');
-    if (h2) h2.textContent = t('mnToHex24');
-    const label = cards[3].querySelector('label');
-    if (label) label.textContent = t('mnIn24Label');
-    const ta = cards[3].querySelector('textarea');
-    if (ta) ta.placeholder = t('mnIn24Placeholder');
-    const btn = cards[3].querySelector('button');
-    if (btn) btn.textContent = t('toHex24Btn');
-  }
-  if (cards[4]) {
-    const h2 = cards[4].querySelector('h2');
-    if (h2) h2.textContent = t('scopeTitle');
-  }
-  const privacyH2 = document.querySelector('#privacy-policy h2');
-  if (privacyH2) privacyH2.textContent = t('privacyTitle');
-
-  // Update select
-  const langSelect = document.getElementById('langSelect');
-  if (langSelect) langSelect.value = lang;
-}
-
-// Override dynamic message functions by wrapping or redefining key parts
-// (The original JS uses hardcoded strings; we patch via Mutation or redefine on load)
-
-document.addEventListener('DOMContentLoaded', () => {
-  applyTranslations();
-  const langSelect = document.getElementById('langSelect');
-  if (langSelect) {
-    langSelect.addEventListener('change', (e) => {
-      currentLang = e.target.value;
-      localStorage.setItem('mnemonicLang', currentLang);
-      applyTranslations();
-    });
-  }
-});
-
-// Expose t() globally for potential use in other scripts
-window.t = t;
-window.applyTranslations = applyTranslations;
-window.currentLang = () => currentLang;
-</script>
-
 </body>
 </html>
